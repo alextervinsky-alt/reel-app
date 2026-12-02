@@ -120,6 +120,18 @@ final class HoverField {
     }
 }
 
+private struct ScrollToSectionKey: EnvironmentKey {
+    static let defaultValue: @MainActor (String) -> Void = { _ in }
+}
+
+extension EnvironmentValues {
+    /// Scrolls the page to the view with this id (a film page's tab, 1.11.6).
+    var scrollToSection: @MainActor (String) -> Void {
+        get { self[ScrollToSectionKey.self] }
+        set { self[ScrollToSectionKey.self] = newValue }
+    }
+}
+
 private struct HoverFieldKey: EnvironmentKey {
     static let defaultValue: HoverField? = nil
 }

@@ -36,6 +36,9 @@ public enum BestOfSource: String, CaseIterable, Hashable, Sendable, Identifiable
 public enum DiscoverList: Hashable, Sendable {
     /// In cinemas now.
     case inCinemas
+    /// Playing in Estonian cinemas now: TMDB's now playing for Estonia, from the films' Estonian
+    /// release dates (1.11.6, Alex; Apollo Kino's own feed refuses apps: HTTP 403 on CI, 2 Dec).
+    case inCinemasEstonia
     /// Opening in cinemas in the next three months.
     case comingSoon
     /// Most popular this week.
@@ -78,6 +81,7 @@ public enum DiscoverList: Hashable, Sendable {
     public var title: String {
         switch self {
         case .inCinemas: "In Cinemas Now"
+        case .inCinemasEstonia: "In Cinemas in Estonia"
         case .comingSoon: "Coming Soon"
         case .trending: "Trending This Week"
         case .newAtHome: "New at Home"
@@ -96,6 +100,7 @@ public enum DiscoverList: Hashable, Sendable {
     public var subtitle: String {
         switch self {
         case .inCinemas: "Playing in cinemas right now"
+        case .inCinemasEstonia: "Playing in Estonian cinemas now"
         case .comingSoon: "Opening in cinemas in the next three months, the most awaited first"
         case .trending: "What everyone is watching this week"
         case .newAtHome: "Recently in cinemas, now out to stream, rent or buy online"
@@ -133,6 +138,8 @@ public enum DiscoverList: Hashable, Sendable {
         case .inCinemas:
             // US releases: the same big films that reach European cinemas, without obscure entries.
             return ("/movie/now_playing", [URLQueryItem(name: "region", value: "US")], 2)
+        case .inCinemasEstonia:
+            return ("/movie/now_playing", [URLQueryItem(name: "region", value: "EE")], 2)
         case .comingSoon:
             func daysAhead(_ n: Int) -> String { day.string(from: today.addingTimeInterval(Double(n) * 86_400)) }
             // Cinema releases in the US (theatrical: types 2 and 3), the ones people wait for.

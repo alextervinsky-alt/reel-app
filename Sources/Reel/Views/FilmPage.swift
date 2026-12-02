@@ -21,6 +21,7 @@ struct FilmPage: View {
         let _ = ViewCounts.filmPage += 1
         // Its own film only: another film's info changing doesn't redraw an open page (1.11).
         if let film = model.filmEntry(filmID) {
+            ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     FilmHero(film: film, onFix: { fixing = true }, onFile: { showingFile = true })
@@ -43,6 +44,11 @@ struct FilmPage: View {
                 .hoverRegion()
             }
             .tracksScrolling("Film page")
+            // A tab's jump chips scroll the page to one of its parts (Behind the Film, 1.11.6).
+            .environment(\.scrollToSection) { id in
+                withAnimation(.easeInOut(duration: 0.35)) { proxy.scrollTo(id, anchor: .top) }
+            }
+            }
             .background(Theme.background)
             .ignoresSafeArea(.container, edges: .top)
             .navigationTitle("")

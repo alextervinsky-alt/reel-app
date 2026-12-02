@@ -4,15 +4,13 @@ import ReelCore
 
 // MARK: - Behind the Film
 
-/// The film's life off screen, told as a story: up to five things worth knowing (each with what the
-/// article says next), the film at a glance, then
-/// its life from the idea to its legacy as numbered chapters, in the order it lived them (the
-/// article's sections regrouped: the idea, the casting, the shoot, design, music, release, how it
-/// was received, awards, legacy). Each chapter opens on its best lines, someone's own words set
-/// apart and a fact or two, and opens in place to read the whole of it. What gives the story
-/// away waits under After You Watch until the film is watched. Then where it was filmed, and
-/// where to read more. (Frames from the film were shown first in 1.11; Alex, 26 Nov: not needed
-/// here, 1.11.4.)
+/// The film's life off screen, in an order that's easy to follow (1.11.6, Alex, 2 Dec: "content is
+/// good, but difficult to follow"): the film at a glance, three things worth knowing, then its
+/// life as numbered chapters in two parts, Making It (the idea, the casting, the shoot with where
+/// it was filmed, design, music) and Out in the World (release, how it was received, awards,
+/// legacy), with chips to jump to each. A chapter shows its opening lines and opens in place to
+/// read the whole of it. What gives the story away waits under After You Watch until the film is
+/// watched. Then where to read more. One heading style throughout.
 struct BehindTheFilmTab: View {
     @Environment(AppModel.self) private var model
     let film: FilmEntry
@@ -29,9 +27,18 @@ struct BehindTheFilmTab: View {
         let article = model.articles[id]
         let content = built.content(film: film, article: article, hiding: hiding)
 
+        let before = content.before + (content.more.map { [$0] } ?? [])
+        let making = before.filter { !Self.outInTheWorld.contains($0.id) }
+        let world = before.filter { Self.outInTheWorld.contains($0.id) }
+        let places = Self.places(film.funFacts?.quick)
+        let afterShown = !(article?.after.isEmpty ?? true)
         VStack(alignment: .leading, spacing: 38) {
-            if !content.toKnow.isEmpty { DidYouKnow(items: content.toKnow) }
             AtAGlance(film: film)
+            if !content.toKnow.isEmpty { DidYouKnow(items: content.toKnow) }
+            if [!making.isEmpty, !world.isEmpty, afterShown].filter({ $0 }).count > 1 {
+                JumpChips(parts: [(!making.isEmpty ? "Making It" : nil), (!world.isEmpty ? "Out in the World" : nil),
+                                  (afterShown ? "After You Watch" : nil)].compactMap { $0 })
+            }
             if content.hiddenFacts > 0, article?.after.isEmpty != false {
                 // Nothing else to open: say what's held back, with a way to see it.
                 HStack(spacing: 10) {
@@ -46,25 +53,46 @@ struct BehindTheFilmTab: View {
                 }
                 .font(.system(size: 13))
             }
-            let before = content.before + (content.more.map { [$0] } ?? [])
-            if !before.isEmpty {
-                part("From Idea to Legacy", note: "How the film came to be and the life it had, without the story. \(Self.readingTime(before)).") {
-                    Timeline(topics: before) { card($0) }
+            if !making.isEmpty {
+                part("Making It", note: "How the film came to be, without the story. \(Self.readingTime(making)).") {
+                    Timeline(topics: making) { topic in
+                        card(topic, filmed: topic.id == Self.shootID ? (places, content.locations) : nil)
+                    }
+                    // No chapter about the shoot: where it was filmed on its own.
+                    if !making.contains(where: { $0.id == Self.shootID }) {
+                        WhereItWasFilmed(places: places, sentences: content.locations, compact: false, open: true)
+                    }
                 }
+                .id("Making It")
+            } else if article != nil {
+                WhereItWasFilmed(places: places, sentences: content.locations, compact: false, open: true)
+            }
+            if !world.isEmpty {
+                part("Out in the World", note: "Its release, how it was received, its awards and what it left behind. \(Self.readingTime(world)).") {
+                    Timeline(topics: world, start: making.count) { card($0) }
+                }
+                .id("Out in the World")
             }
             if let article, !article.after.isEmpty {
-                if hiding {
-                    LockedAfter(count: article.after.count) {
-                        withAnimation(.easeOut(duration: 0.25)) { showAfter = true }
-                    }
-                } else {
-                    part("After You Watch", note: "The story, its themes and the ending.") {
-                        Timeline(topics: content.after) { card($0) }
+                Group {
+                    if hiding {
+                        part("After You Watch", note: "The story, its themes and the ending.") {
+                            LockedAfter(count: article.after.count) {
+                                withAnimation(.easeOut(duration: 0.25)) { showAfter = true }
+                            }
+                        }
+                    } else {
+                        part("After You Watch", note: "The story, its themes and the ending.") {
+                            Timeline(topics: content.after) { card($0) }
+                        }
                     }
                 }
+                .id("After You Watch")
             }
-            if article == nil { status(id) }
-            WhereItWasFilmed(places: Self.places(film.funFacts?.quick), sentences: content.locations)
+            if article == nil {
+                status(id)
+                WhereItWasFilmed(places: places, sentences: content.locations, compact: false, open: true)
+            }
             ReadMore(film: film, article: article)
         }
         .frame(maxWidth: 820, alignment: .leading)
@@ -79,6 +107,10 @@ struct BehindTheFilmTab: View {
         }
     }
 
+    /// The chapters of Out in the World (the rest are Making It).
+    static let outInTheWorld: Set<String> = ["before-release", "before-reception", "before-awards", "before-legacy", "more"]
+    static let shootID = "before-shoot"
+
     /// Wikidata's filming places with what they are; names only for facts kept before 1.8.1.
     static func places(_ quick: QuickFacts?) -> [FilmingPlace] {
         quick?.filmingPlaces ?? (quick?.filmedIn ?? []).map { FilmingPlace(name: $0, about: nil) }
@@ -92,19 +124,13 @@ struct BehindTheFilmTab: View {
 
     private func part<Content: View>(_ title: String, note: String, @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 16) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(title.uppercased())
-                    .font(.system(size: 11.5, weight: .semibold))
-                    .tracking(1.2)
-                    .foregroundStyle(Theme.brand)
-                Text(note).font(.system(size: 13)).foregroundStyle(.secondary)
-            }
+            BehindHeading(title: title, note: note)
             content()
         }
     }
 
-    private func card(_ topic: Topic) -> some View {
-        TopicCard(topic: topic, open: opened.contains(topic.id)) {
+    private func card(_ topic: Topic, filmed: (places: [FilmingPlace], sentences: [String])? = nil) -> some View {
+        TopicCard(topic: topic, open: opened.contains(topic.id), filmed: filmed) {
             withAnimation(.spring(response: 0.32, dampingFraction: 0.88)) {
                 if opened.contains(topic.id) { opened.remove(topic.id) } else { opened.insert(topic.id) }
             }
@@ -216,7 +242,8 @@ struct BehindTheFilmTab: View {
         // Stable: equal worth keeps the article's order.
         let ranked = worths.enumerated().sorted { ($0.element.1, -$0.offset) > ($1.element.1, -$1.offset) }.map(\.element)
         var chosen: [FunFact] = []
-        for (fact, worth) in ranked where chosen.count < 5 && worth > 0 {
+        // Three: a few things worth knowing, not a second telling of the chapters (1.11.6).
+        for (fact, worth) in ranked where chosen.count < 3 && worth > 0 {
             guard chosen.filter({ $0.category == fact.category }).count < 2,
                   !business.contains(fact.category) || !chosen.contains(where: { business.contains($0.category) }) else { continue }
             chosen.append(fact)
@@ -301,16 +328,56 @@ struct BehindTheFilmTab: View {
     }
 }
 
+/// The film page's headings in Behind the Film, all one style (1.11.6).
+struct BehindHeading: View {
+    let title: String
+    var note: String? = nil
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title.uppercased())
+                .font(.system(size: 11.5, weight: .semibold))
+                .tracking(1.2)
+                .foregroundStyle(Theme.brand)
+            if let note { Text(note).font(.system(size: 13)).foregroundStyle(.secondary) }
+        }
+    }
+}
+
+/// Chips that jump to the tab's parts.
+private struct JumpChips: View {
+    @Environment(\.scrollToSection) private var scrollTo
+    let parts: [String]
+
+    var body: some View {
+        HStack(spacing: 8) {
+            ForEach(parts, id: \.self) { part in
+                Button { scrollTo(part) } label: {
+                    Text(part)
+                        .font(.system(size: 12.5, weight: .medium))
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 6)
+                        .background(Capsule().fill(Theme.panel))
+                        .overlay(Capsule().strokeBorder(Theme.hairline))
+                }
+                .buttonStyle(.plain)
+            }
+        }
+    }
+}
+
 /// Chapters down a line, each with its number: the film's life read in order.
 private struct Timeline<Card: View>: View {
     let topics: [BehindTheFilmTab.Topic]
+    /// The number before the first (the parts count on from each other).
+    var start = 0
     @ViewBuilder let card: (BehindTheFilmTab.Topic) -> Card
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
             ForEach(Array(topics.enumerated()), id: \.element.id) { index, topic in
                 HStack(alignment: .top, spacing: 16) {
-                    Text(String(format: "%02d", index + 1))
+                    Text(String(format: "%02d", start + index + 1))
                         .font(.system(size: 12, weight: .bold, design: .rounded))
                         .monospacedDigit()
                         .foregroundStyle(Theme.brand)
@@ -339,7 +406,12 @@ private struct TopicCard: View {
 
     let topic: BehindTheFilmTab.Topic
     let open: Bool
+    /// Where it was filmed, in The Shoot's card (1.11.6).
+    var filmed: (places: [FilmingPlace], sentences: [String])? = nil
     let toggle: () -> Void
+
+    /// More than the opening lines to read.
+    private var opens: Bool { !topic.parts.isEmpty || topic.facts.count > Self.closedFacts || topic.hasMore }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -366,18 +438,22 @@ private struct TopicCard: View {
                 }
                 // A card of facts only shows them all.
                 if topic.parts.isEmpty { facts(topic.facts) }
+                if let filmed { WhereItWasFilmed(places: filmed.places, sentences: filmed.sentences, open: true) }
             } else {
+                // Closed: its opening lines only, so the chapters read as a list (1.11.6); the
+                // rest of it, someone's own words and the facts open with it.
                 if !topic.lead.isEmpty {
                     Text(topic.lead)
                         .font(.system(size: 15.5, design: .serif))
                         .lineSpacing(5)
                         .foregroundStyle(Color.white.opacity(0.88))
+                        .lineLimit(3)
                         .fixedSize(horizontal: false, vertical: true)
                         .textSelection(.enabled)
                 }
-                if let quote = topic.quote { PullQuote(text: quote) }
-                facts(Array(topic.facts.prefix(Self.closedFacts)))
-                if topic.hasMore {
+                if topic.parts.isEmpty { facts(Array(topic.facts.prefix(Self.closedFacts))) }
+                if let filmed { WhereItWasFilmed(places: filmed.places, sentences: filmed.sentences) }
+                if opens {
                     Button(action: toggle) {
                         HStack(spacing: 4) {
                             Text(topic.parts.isEmpty ? "All \(topic.facts.count) Facts" : "Read the Chapter")
@@ -408,7 +484,7 @@ private struct TopicCard: View {
                     .font(.system(size: 18, weight: .semibold, design: .serif))
                     .lineLimit(2)
                 Spacer(minLength: 12)
-                if topic.hasMore {
+                if opens {
                     if !topic.parts.isEmpty {
                         Text(open ? "Show Less" : "\(topic.minutes) min read")
                             .font(.system(size: 12))
@@ -423,7 +499,7 @@ private struct TopicCard: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .disabled(!topic.hasMore)
+        .disabled(!opens)
     }
 
     private func facts(_ facts: [FunFact]) -> some View {
@@ -476,9 +552,7 @@ private struct DidYouKnow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Label("Did You Know?", systemImage: "sparkles")
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(Theme.brand)
+            BehindHeading(title: "Did You Know?")
             VStack(alignment: .leading, spacing: 0) {
                 ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
                     if index > 0 { Divider().overlay(Theme.hairline) }
@@ -524,57 +598,77 @@ private struct DidYouKnow: View {
 private struct WhereItWasFilmed: View {
     let places: [FilmingPlace]
     let sentences: [String]
+    /// Inside The Shoot's card: no heading or panel, the places as one line (1.11.6).
+    var compact = true
+    /// The article's sentences about it shown too.
+    var open = false
 
     var body: some View {
-        if !places.isEmpty || !sentences.isEmpty {
-            VStack(alignment: .leading, spacing: 14) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("WHERE IT WAS FILMED")
-                        .font(.system(size: 11.5, weight: .semibold))
-                        .tracking(1.2)
-                        .foregroundStyle(Theme.brand)
-                    Text("The locations, studios and stages behind the film.").font(.system(size: 13)).foregroundStyle(.secondary)
-                }
-                VStack(alignment: .leading, spacing: 0) {
+        if !places.isEmpty || (open && !sentences.isEmpty) {
+            if compact {
+                VStack(alignment: .leading, spacing: 10) {
                     if !places.isEmpty {
-                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 230), spacing: 0, alignment: .topLeading)], alignment: .leading, spacing: 0) {
-                            ForEach(places) { place in
-                                HStack(alignment: .firstTextBaseline, spacing: 10) {
-                                    Image(systemName: "mappin.and.ellipse")
-                                        .font(.system(size: 12, weight: .semibold))
-                                        .foregroundStyle(Theme.brand)
-                                    VStack(alignment: .leading, spacing: 2) {
-                                        Text(place.name).font(.system(size: 14, weight: .semibold))
-                                        if let about = place.about {
-                                            Text(about.prefix(1).uppercased() + about.dropFirst())
-                                                .font(.system(size: 12))
-                                                .foregroundStyle(.secondary)
-                                                .fixedSize(horizontal: false, vertical: true)
-                                        }
-                                    }
-                                }
-                                .padding(14)
-                                .frame(maxWidth: .infinity, alignment: .topLeading)
-                            }
+                        HStack(alignment: .firstTextBaseline, spacing: 8) {
+                            Image(systemName: "mappin.and.ellipse")
+                                .font(.system(size: 12, weight: .semibold))
+                                .foregroundStyle(Theme.brand)
+                            Text("Filmed in \(Text(places.map(\.name).joined(separator: " · ")).fontWeight(.semibold).foregroundStyle(Color.white))")
+                                .foregroundStyle(.secondary)
+                        }
+                        .font(.system(size: 13.5))
+                        .fixedSize(horizontal: false, vertical: true)
+                    }
+                    if open { sentenceList }
+                }
+            } else {
+                VStack(alignment: .leading, spacing: 14) {
+                    BehindHeading(title: "Where It Was Filmed", note: "The locations, studios and stages behind the film.")
+                    VStack(alignment: .leading, spacing: 0) {
+                        if !places.isEmpty { placeGrid }
+                        if open, !sentences.isEmpty {
+                            if !places.isEmpty { Divider().overlay(Theme.hairline) }
+                            sentenceList.padding(18)
                         }
                     }
-                    if !sentences.isEmpty {
-                        if !places.isEmpty { Divider().overlay(Theme.hairline) }
-                        VStack(alignment: .leading, spacing: 10) {
-                            ForEach(sentences, id: \.self) { sentence in
-                                Text(sentence)
-                                    .font(.system(size: 15, design: .serif))
-                                    .lineSpacing(4)
-                                    .foregroundStyle(Color.white.opacity(0.88))
-                                    .fixedSize(horizontal: false, vertical: true)
-                                    .textSelection(.enabled)
-                            }
+                    .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Theme.panel))
+                    .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Theme.hairline))
+                }
+            }
+        }
+    }
+
+    private var placeGrid: some View {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 230), spacing: 0, alignment: .topLeading)], alignment: .leading, spacing: 0) {
+            ForEach(places) { place in
+                HStack(alignment: .firstTextBaseline, spacing: 10) {
+                    Image(systemName: "mappin.and.ellipse")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(Theme.brand)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(place.name).font(.system(size: 14, weight: .semibold))
+                        if let about = place.about {
+                            Text(about.prefix(1).uppercased() + about.dropFirst())
+                                .font(.system(size: 12))
+                                .foregroundStyle(.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
                         }
-                        .padding(18)
                     }
                 }
-                .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Theme.panel))
-                .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Theme.hairline))
+                .padding(14)
+                .frame(maxWidth: .infinity, alignment: .topLeading)
+            }
+        }
+    }
+
+    private var sentenceList: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            ForEach(sentences, id: \.self) { sentence in
+                Text(sentence)
+                    .font(.system(size: 15, design: .serif))
+                    .lineSpacing(4)
+                    .foregroundStyle(Color.white.opacity(0.88))
+                    .fixedSize(horizontal: false, vertical: true)
+                    .textSelection(.enabled)
             }
         }
     }
@@ -587,7 +681,7 @@ private struct LockedAfter: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Label("After You Watch", systemImage: "lock.fill")
+            Label("Opens once you've watched it", systemImage: "lock.fill")
                 .font(.system(size: 15, weight: .semibold))
             Text("\(count == 1 ? "One part" : "\(count) parts") of the story behind the film tell the plot, its themes or the ending. They open on their own once you mark the film as watched.")
                 .font(.system(size: 13.5))
@@ -613,7 +707,7 @@ private struct AtAGlance: View {
         let notable = film.funFacts?.quick?.notableAwards ?? []
         if !rows.isEmpty {
             VStack(alignment: .leading, spacing: 14) {
-                Theme.sectionTitle("At a Glance")
+                BehindHeading(title: "At a Glance")
                 VStack(alignment: .leading, spacing: 0) {
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 180), spacing: 0, alignment: .top)], alignment: .leading, spacing: 0) {
                         ForEach(rows, id: \.label) { row in
@@ -693,7 +787,7 @@ private struct ReadMore: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("Read More").font(.system(size: 15, weight: .semibold))
+            BehindHeading(title: "Read More")
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 150, maximum: 220), spacing: 8, alignment: .leading)],
                       alignment: .leading, spacing: 8) {
                 ForEach(model.readMoreLinks(for: film), id: \.title) { link in

@@ -94,7 +94,7 @@ final class LiveTMDBTests: XCTestCase {
         }
         let client = TMDBClient(token: token)
         var counts: [String] = []
-        for list in [DiscoverList.inCinemas, .comingSoon, .trending, .newAtHome, .newOnBluRay, .bestOf(year: 1999), .mood(.feelGood), .mood(.epic)] {
+        for list in [DiscoverList.inCinemas, .inCinemasEstonia, .comingSoon, .trending, .newAtHome, .newOnBluRay, .bestOf(year: 1999), .mood(.feelGood), .mood(.epic)] {
             let r = list.request()
             let films = try await client.movies(r.path, r.query, pages: r.pages)
             XCTAssertFalse(films.isEmpty, list.title)

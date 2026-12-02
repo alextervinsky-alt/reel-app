@@ -5,13 +5,13 @@ import ReelCore
 // MARK: - New Releases
 
 /// What's new, wherever it's showing (1.11.2, Alex's decision of 26 Nov: its own tab rather than
-/// low on Explore): in cinemas now, coming to cinemas, recently in cinemas and now out online,
+/// low on Explore): in cinemas now, in Estonia's cinemas (1.11.6), coming to cinemas, recently in cinemas and now out online,
 /// and new on Blu-ray. Films you've seen are left out, as in Explore.
 struct NewReleasesView: View {
     @Environment(AppModel.self) private var model
     @State private var preview: PreviewFilm?
 
-    static let lists: [DiscoverList] = [.inCinemas, .comingSoon, .newAtHome, .newOnBluRay]
+    static let lists: [DiscoverList] = [.inCinemas, .inCinemasEstonia, .comingSoon, .newAtHome, .newOnBluRay]
 
     var body: some View {
         ScrollView {

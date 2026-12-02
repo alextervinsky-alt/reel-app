@@ -305,6 +305,10 @@ final class FilmInfoTests: XCTestCase {
         XCTAssertTrue(disc.query.contains(URLQueryItem(name: "with_release_type", value: "5")))
         XCTAssertTrue(disc.query.contains(URLQueryItem(name: "release_date.gte", value: "2026-07-08")))
         XCTAssertEqual(DiscoverList.newOnBluRay.title, "New on Blu-ray")
+        let estonia = DiscoverList.inCinemasEstonia.request(today: today)
+        XCTAssertEqual(estonia.path, "/movie/now_playing")
+        XCTAssertTrue(estonia.query.contains(URLQueryItem(name: "region", value: "EE")))
+        XCTAssertEqual(DiscoverList.inCinemasEstonia.title, "In Cinemas in Estonia")
         // Coming Soon: not out yet (a re-release of an old film, or one already out, is left out).
         XCTAssertTrue(DiscoverList.comingSoon.keeps(TMDBMovieSummary(id: 1, title: "Dune: Part Three", releaseDate: "2026-12-18"), today: today))
         XCTAssertFalse(DiscoverList.comingSoon.keeps(TMDBMovieSummary(id: 2, title: "Star Wars", releaseDate: "1977-05-25"), today: today))

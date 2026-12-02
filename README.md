@@ -4,6 +4,13 @@ A personal Mac app that scans film drives, recognises each film from its file na
 
 Apple Silicon, macOS 15 or later.
 
+## What's new in 1.11.6
+
+- **Ratings on every poster:** a director's or actor's films, the rows of your films on a film page and Year in Film show IMDb, Rotten Tomatoes and Metacritic under the pointer, like Explore.
+- **In Cinemas in Estonia:** a row in New Releases beside In Cinemas Now, from the films' Estonian release dates on TMDB.
+- **New films are looked up at once.** A film that arrived while Reel was filling in Rotten Tomatoes scores waited, without any info, until Reel opened again (1.11.2 to 1.11.5).
+- **Behind the Film, easier to follow:** At a Glance first, three things worth knowing, then the chapters in two parts, Making It and Out in the World, with chips to jump to each part. A chapter shows its opening lines and opens to read in full; where it was filmed is part of The Shoot; one heading style throughout.
+
 ## What's new in 1.11.5
 
 - **Cards from outside your library under the pointer:** the scores along the bottom of the poster, and Seen, Wishlist and Not for Me down its top right, no longer on top of each other.
