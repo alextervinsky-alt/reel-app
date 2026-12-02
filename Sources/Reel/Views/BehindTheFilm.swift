@@ -108,8 +108,8 @@ struct BehindTheFilmTab: View {
     }
 
     /// The chapters of Out in the World (the rest are Making It).
-    static let outInTheWorld: Set<String> = ["before-release", "before-reception", "before-awards", "before-legacy", "more"]
-    static let shootID = "before-shoot"
+    static let outInTheWorld: Set<String> = Set([Digest.Stage.release, .reception, .awards, .legacy].map { "before-\($0.rawValue)" } + ["more"])
+    static let shootID = "before-\(Digest.Stage.shoot.rawValue)"
 
     /// Wikidata's filming places with what they are; names only for facts kept before 1.8.1.
     static func places(_ quick: QuickFacts?) -> [FilmingPlace] {
