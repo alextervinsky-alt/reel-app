@@ -20,9 +20,9 @@ for url in ["https://www.apollokino.ee/xml/Events?listType=NowInTheatres",
                 if c.tag.endswith(name): return (c.text or "").strip()
             return ""
         films = [e for e in events if field(e, "EventType") in ("Movie", "")]
-        print(f"{url}: HTTP {status}, {len(events)} events")
-        for e in films[:14]:
-            print(f"  {field(e,'Title')} | {field(e,'OriginalTitle')} | {field(e,'ProductionYear')} | {field(e,'EventType')} | {field(e,'dtLocalRelease')[:10]}")
+        print(f"{url}: HTTP {status}, {len(events)} events: " + "; ".join(
+            f"{field(e,'Title')} / {field(e,'OriginalTitle')} ({field(e,'ProductionYear')}, {field(e,'EventType')}, {field(e,'dtLocalRelease')[:10]})"
+            for e in films[:16]))
         if events: break
     except Exception as ex:
         print(f"{url}: {type(ex).__name__} {str(ex)[:120]}")
