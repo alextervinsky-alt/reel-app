@@ -415,6 +415,7 @@ private struct YearSummary: View {
                     opening(film) {
                         VStack(alignment: .leading, spacing: 6) {
                             Poster(path: posterPath(film), title: film.title, cornerRadius: 8)
+                                .scoresUnderPointer(model.item(forKey: film.key)?.main.tmdb?.id ?? PersonalStore.tmdbID(film.key))
                                 .overlay(alignment: .topTrailing) {
                                     // Seen elsewhere, not on a drive.
                                     if model.item(forKey: film.key) == nil {

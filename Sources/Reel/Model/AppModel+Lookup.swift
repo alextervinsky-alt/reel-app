@@ -29,6 +29,14 @@ extension AppModel {
             if saveTasks[.library] != nil { save(.library) }
             endWork()
             if candidatesDirty { scheduleRebuild() }
+            // Asked again after the run last looked for new files (a scan that ended during the
+            // Rotten Tomatoes step, step 4): another run, so those films are looked up now. 1.11.2
+            // to 1.11.5 left them pending until the next launch or scan (Alex, 2 Dec: "You Can See
+            // Everything", added while the launch's run was in step 4).
+            if rerunRequested {
+                rerunRequested = false
+                Task { await self.lookUpPending() }
+            }
         }
 
         let client = TMDBClient(token: token)

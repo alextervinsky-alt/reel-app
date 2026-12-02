@@ -179,6 +179,43 @@ struct DiscoverHoverRatings: View {
     }
 }
 
+/// Any film's scores over the bottom of its poster while the pointer is on it (1.11.6, Alex:
+/// every film should have its ratings, a director's films too): yours from your library, others
+/// from `ScoreBook`, asked as the poster appears.
+struct ScoresUnderPointer: ViewModifier {
+    @Environment(AppModel.self) private var model
+    /// The film's TMDB id (nil: no scores to show).
+    let id: Int?
+    var tmdbVote: Double? = nil
+    var cornerRadius: CGFloat = 8
+    @State private var hovering = false
+
+    func body(content: Content) -> some View {
+        let owned = id.flatMap { model.itemsByTMDB[$0] }
+        content
+            .overlay(alignment: .bottom) {
+                if hovering, let id {
+                    Group {
+                        if let owned { PosterHoverRatings(film: owned.main, runtime: owned.runtime) }
+                        else { DiscoverHoverRatings(id: id, tmdbVote: tmdbVote) }
+                    }
+                    .clipShape(UnevenRoundedRectangle(bottomLeadingRadius: cornerRadius, bottomTrailingRadius: cornerRadius, style: .continuous))
+                    .allowsHitTesting(false)
+                    .transition(.opacity)
+                }
+            }
+            .scrollAwareHover($hovering)
+            .animation(.easeOut(duration: 0.15), value: hovering)
+            .onAppear { if owned == nil, let id { model.scores.want(id) } }
+    }
+}
+
+extension View {
+    func scoresUnderPointer(_ id: Int?, tmdbVote: Double? = nil, cornerRadius: CGFloat = 8) -> some View {
+        modifier(ScoresUnderPointer(id: id, tmdbVote: tmdbVote, cornerRadius: cornerRadius))
+    }
+}
+
 /// A card outside the library grid tracks the pointer and has a menu of its own.
 private struct OwnPointer<Menu: View>: ViewModifier {
     let on: Bool

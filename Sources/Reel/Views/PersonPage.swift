@@ -205,6 +205,7 @@ struct PersonPage: View {
         VStack(alignment: .leading, spacing: 6) {
             Poster(path: entry.posterPath, title: entry.title, cornerRadius: 8)
                 .opacity(owned ? 1 : 0.8)
+                .scoresUnderPointer(entry.id, tmdbVote: entry.voteAverage)
                 .overlay(alignment: .topTrailing) {
                     if owned {
                         Image(systemName: "checkmark.circle.fill")

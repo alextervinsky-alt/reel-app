@@ -508,6 +508,7 @@ struct PosterRow: View {
                         NavigationLink(value: FilmRoute(id: item.main.id)) {
                             VStack(alignment: .leading, spacing: 6) {
                                 Poster(path: item.main.tmdb?.posterPath, title: item.main.displayTitle, cornerRadius: 8)
+                                    .scoresUnderPointer(item.main.tmdb?.id)
                                     .frame(width: 112)
                                 Text(item.main.displayTitle)
                                     .font(.system(size: 12, weight: .medium))
